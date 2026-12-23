@@ -140,7 +140,9 @@ async function adopt({env, etag}) {  // neuen Stand übernehmen
   const raw = LS.get('keys');
   if (!raw || LS.get('salt') !== env.salt) { LOCKENV = env; return lockScreen(raw ? 'Das App-Passwort wurde geändert – bitte neu eingeben.' : null) }
   let s; try { KEYS = KEYS || await keyObjs(unb64(raw)); s = await unseal(env, KEYS) }
-  catch { LS.del('keys'); KEYS = null; LOCKENV = env; return lockScreen('Das App-Passwort wurde geändert – bitte neu eingeben.') }
+  catch (e) {
+    if (e.message !== 'key') { if (S) toast('Neuer Stand konnte nicht gelesen werden – du siehst den letzten', 4000); else lockScreen('Die Daten konnten nicht gelesen werden – bitte später nochmal öffnen.'); return }
+    LS.del('keys'); KEYS = null; LOCKENV = env; return lockScreen('Das App-Passwort wurde am PC geändert – bitte das neue eingeben.') }
   ENV = env; S = s; LS.set('cache', env); etag ? LS.set('etag', etag) : LS.del('etag');
   reconcile(); render(true) }
 let SYNCING = null;
@@ -171,7 +173,8 @@ function lockScreen(msg) {
     <h1>radcoach</h1><div class="sub">${msg ? esc(msg) : 'Deine Trainingsdaten sind verschlüsselt.<br>Gib dein App-Passwort ein.'}</div>
     <form id="lockform"><input class="field" name="pw" type="password" autocomplete="current-password" placeholder="App-Passwort" aria-label="App-Passwort" required>
     <button class="big" id="unlockbtn">Entsperren</button></form>
-    <div class="muted">Das Passwort hast du am PC bei „Handy-App einrichten“ festgelegt.</div></div>` }
+    <div class="muted">Das Passwort hast du am PC bei „Handy-App einrichten“ festgelegt.<br>Vergessen? Am PC im radcoach-Menü
+    „h – Handy-App einrichten“ wählen und ein neues festlegen.</div></div>` }
 
 // ------------------------------------------------------------------ Änderungen: Warteliste -> Postfach im Repo
 const pending = () => LS.get('pending') || [];
